@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "Minha Coleção de Brawlers",
+  "short_name": "Coleção",
+  "description": "App de fã para acompanhar a coleção de brawlers: níveis, acessórios, engrenagens, custos, trios e até 3 contas. Sem ligação com a Supercell.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#14206b",
+  "theme_color": "#1a2a8a",
+  "categories": [
+    "utilities",
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
