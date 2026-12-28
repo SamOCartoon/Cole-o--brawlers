@@ -577,9 +577,11 @@ body.land .lob{display:block;position:fixed;inset:0;padding:env(safe-area-inset-
 .lb-b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
 .lb-b.dk{background:linear-gradient(180deg,#1f3590,#14246b)}.lb-b.yel{background:linear-gradient(180deg,#ffe45a,#ffb400)}
 .lob .lb-b i{font-style:normal;font-size:19px;line-height:1;text-shadow:none}
-.lb-acc{left:12px;top:10px;min-width:118px;height:48px;padding:0 12px 0 22px}
+.lb-tl{left:12px;top:10px;display:flex;gap:8px;align-items:stretch;max-width:calc(100% - 420px);z-index:4}
+.lb-tl>.lb-b{position:relative;height:48px}
+.lb-acc{min-width:118px;max-width:220px;padding:0 12px 0 22px}.lb-an{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .lb-pr{position:absolute;left:-7px;top:-8px;width:28px;height:30px;display:grid;place-items:center;font-size:12px;background:linear-gradient(180deg,#a16bff,#5a1fc9);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.lb-tro{left:138px;top:10px;min-width:130px;height:48px;padding:0 14px;font-size:17px}
+.lb-tro{flex:none;min-width:120px;padding:0 14px;font-size:17px;white-space:nowrap}
 .lb-col{left:12px;top:68px;display:flex;flex-direction:column;gap:6px}
 .lb-col .lb-b,.lb-eco{flex-direction:column;gap:1px;width:84px;height:48px;font-size:10px}
 .lb-duel{left:12px;bottom:12px;width:100px;height:62px;flex-direction:column;gap:2px;font-size:13px}.lb-duel i{font-size:22px!important}
@@ -611,8 +613,10 @@ body.land .lob{display:block;position:fixed;inset:0;padding:env(safe-area-inset-
 .lb-emp{text-align:center;font-weight:800;color:#dfe6ff;text-shadow:0 2px 0 #000;font-size:15px}
 .lb-sum{right:224px;bottom:14px;width:112px;height:50px;font-size:14px}
 .lb-col2{right:12px;bottom:12px;width:200px;height:64px;font-size:23px}
-.lb-pop{left:138px;top:64px;z-index:5;min-width:230px;background:#06081a;border:2.5px solid #000;border-radius:14px;padding:9px 12px;box-shadow:0 4px 0 #04061a;font-size:13px;font-weight:800;animation:tipIn .14s ease-out}
+.lb-pop{position:absolute;left:0;top:56px;z-index:5;min-width:230px;background:#06081a;border:2.5px solid #000;border-radius:14px;padding:9px 12px;box-shadow:0 4px 0 #04061a;font-size:13px;font-weight:800;animation:tipIn .14s ease-out}
 .lb-pop p{margin:0 0 4px;display:flex;justify-content:space-between;gap:14px}.lb-pop p:last-child{margin:0}.lb-pop span{color:#b9c4ff}.lb-pop b{color:#ffe066}
+@media (max-height:380px){.lb-av{width:34vh;height:34vh}.lb-nm{font-size:18px;margin-top:6px}.lb-bar{margin-bottom:6px}}
+@media (max-width:780px){.lb-mid{width:38%}}
 @media (max-width:700px){.lb-res .pill{font-size:11px;padding-right:6px}.lb-res{gap:3px}.lb-sum{right:200px;width:96px}.lb-col2{width:178px}.lb-mid{width:40%}}
 /* ---------- coleção ---------- */
 body.land #s-col .tools,body.land #s-col #so,body.land #s-col #ftog,body.land #s-col #filt,body.land #s-col .bufchip{display:none!important}
@@ -2499,15 +2503,15 @@ function renderLobby(){const el=$('lob');if(!el||!LAND)return;const T=totals(),O
      <div class="lb-nm">${esc(b.n)}${s.fav?' ⭐':''}${s.hr?' ❤️':''}<small><span style="color:var(${RAR[b.r].c})">${RAR[b.r].n}</span> · ${CLN[b.c].i} ${CLN[b.c].sh} · ${c.done?'✓ completo':Math.round(c.pct*100)+'%'}</small></div>
      ${O.length>1?'<button class="lb-arw l" data-hm="-1" aria-label="Anterior">‹</button><button class="lb-arw r" data-hm="1" aria-label="Próximo">›</button>':''}`}
   const pc=presTotal();
-  el.innerHTML=`<button class="lb-b lb-acc" data-lacc><span class="lb-pr">${pc}</span>👤 ${esc(acc.name)}</button>
-  <button class="lb-b dk lb-tro" data-ltr>🏆 ${fmt(tr)}</button>
+  el.innerHTML=`<div class="lb-tl"><button class="lb-b lb-acc" data-lacc><span class="lb-pr">${pc}</span><span class="lb-an">👤 ${esc(acc.name)}</span></button>
+  <button class="lb-b dk lb-tro" data-ltr>🏆 ${fmt(tr)}</button>${LPOP?`<div class="lb-pop"><p><span>Prestígio total</span><b>${pc}</b></p><p><span>Mais troféus</span><b>${top&&st(top.id).t?esc(top.n)+' ('+fmt(st(top.id).t)+')':'—'}</b></p><p><span>Coleção</span><b>${Math.round(T.pct*100)}%</b></p><p><span>Desbloqueados</span><b>${T.own}/${B.length}</b></p><p><span>Completos</span><b>${T.done}</b></p></div>`:''}</div>
   <div class="lb-col"><button class="lb-b" data-s="buf"><i>🧸</i>BUFFIES</button><button class="lb-b" data-s="next"><i>🚀</i>EVOLUIR</button><button class="lb-b" data-ai="1"><i>🤖</i>ASSISTENTE</button><button class="lb-b" data-s="trio"><i>👥</i>TRIOS</button></div>
   <button class="lb-b lb-duel" data-s="duel"><i>⚔️</i>DUELO</button><button class="lb-b dk lb-som" data-lsom aria-label="Som">${SOM?'🔊':'🔇'}</button>
   <button class="lb-res" data-s="eco" aria-label="Economia"><span class="pill"><i class="sv">${BLI}</i>${kfmt(CFG.bl||0)}</span><span class="pill"><i class="sv">${PPI}</i>${kfmt(CFG.ppw||0)}</span><span class="pill"><i>🪙</i>${kfmt(CFG.coins||0)}</span><span class="pill"><i class="sv">${GMI}</i>${kfmt(CFG.gm||0)}</span></button>
   <button class="lb-b lb-cfg" data-accset="1" aria-label="Configurações">⚙️</button><button class="lb-b lb-eco" data-s="eco"><i>💰</i>ECONOMIA</button>
   <div class="lb-mid">${mid}</div>
   <button class="lb-b lb-sum" data-s="sum">📊 RESUMO</button><button class="lb-b yel lb-col2" data-s="col">COLEÇÃO</button>
-  ${LPOP?`<div class="lb-pop"><p><span>Prestígio total</span><b>${pc}</b></p><p><span>Mais troféus</span><b>${top&&st(top.id).t?esc(top.n)+' ('+fmt(st(top.id).t)+')':'—'}</b></p><p><span>Coleção</span><b>${Math.round(T.pct*100)}%</b></p><p><span>Desbloqueados</span><b>${T.own}/${B.length}</b></p><p><span>Completos</span><b>${T.done}</b></p></div>`:''}`}
+`}
 function accPicker(){openId=null;$('sheet').innerHTML=`<div class="sh-top"><h3>👤 Contas</h3><button class="x" data-close>✕</button></div>
   <div class="acc-pk">${ACC.list.map(a=>`<button class="btn${a.id===ACC.active?'':' g'}" data-acc="${a.id}">${a.id===ACC.active?'✓ ':''}📁 ${esc(a.name)}</button>`).join('')}</div>
   <div class="inl" style="margin-top:12px"><button class="btn g" data-accset="1">⚙️ Editar conta aberta</button>${ACC.list.length<MAXC?'<button class="btn g" data-accadd="1">＋ Nova conta</button>':''}</div>
