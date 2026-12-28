@@ -73,8 +73,48 @@ jobs:
           # tela cheia (esconde a barra de cima do celular)
           p = f"{base}/res/values/styles.xml"
           st = open(p, encoding="utf-8").read()
-          st = re.sub(r'(<style name="AppTheme.NoActionBar"[^>]*>)', r'\1\n        <item name="android:windowFullscreen">true</item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>', st, count=1)
+          st = re.sub(r'(<style name="AppTheme.NoActionBar"[^>]*>)', r'\1\n        <item name="android:windowFullscreen">true</item>', st, count=1)
           open(p, "w", encoding="utf-8").write(st)
+          # modo imersivo: esconde a barra de cima e os botoes de baixo (aparecem so deslizando a borda)
+          import glob
+          acts = glob.glob(f"{base}/java/**/MainActivity.java", recursive=True)
+          assert acts, "nao achei a MainActivity.java"
+          pkg = re.search(r'^package\s+([\w.]+);', open(acts[0], encoding="utf-8").read(), re.M).group(1)
+          open(acts[0], "w", encoding="utf-8").write(f'''package {pkg};
+
+          import android.os.Bundle;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {{
+              @Override
+              public void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  esconderBarras();
+              }}
+
+              @Override
+              public void onResume() {{
+                  super.onResume();
+                  esconderBarras();
+              }}
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {{
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) esconderBarras();
+              }}
+
+              private void esconderBarras() {{
+                  WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  c.hide(WindowInsetsCompat.Type.systemBars());
+                  c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              }}
+          }}
+          ''')
+          print("MainActivity:", acts[0])
           # icone
           res = f"{base}/res"
           src = Image.open("icon-512.png" if os.path.exists("icon-512.png") else "icon.png").convert("RGBA")
