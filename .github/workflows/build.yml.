@@ -1,0 +1,133 @@
+name: Gerar APK da Colecao de Brawlers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar os arquivos do repositorio
+        uses: actions/checkout@v4
+
+      - name: Conferir arquivos e segredos
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          test -f index.html || { echo "::error::Falta o arquivo index.html na raiz do repositorio"; exit 1; }
+          test -f icon-512.png || test -f icon.png || { echo "::error::Falta o icone (icon-512.png) na raiz do repositorio"; exit 1; }
+          test -n "$KS_B64"  || { echo "::error::Falta o segredo KEYSTORE_B64 (Settings > Secrets and variables > Actions)"; exit 1; }
+          test -n "$KS_PASS" || { echo "::error::Falta o segredo KEYSTORE_PASS (Settings > Secrets and variables > Actions)"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Montar o projeto Capacitor
+        run: |
+          mkdir -p build/www
+          cp index.html build/www/index.html
+          for f in manifest.json favicon.png apple-touch-icon.png icon-192.png icon-512.png maskable-512.png; do [ -f "$f" ] && cp "$f" build/www/ || true; done
+          cd build
+          npm init -y >/dev/null
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.samocartoon.colecaobrawlers",
+            "appName": "Coleção Brawlers",
+            "webDir": "www",
+            "android": { "backgroundColor": "#14206b" }
+          }
+          JSON
+          npx cap add android
+          npx cap sync android
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Deixar deitado, tela cheia, icone e versao
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import os, re, shutil
+          base = "build/android/app/src/main"
+          # sempre deitado (gira entre os dois lados deitados)
+          m = open(f"{base}/AndroidManifest.xml", encoding="utf-8").read()
+          if "screenOrientation" not in m:
+              m = m.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"', 1)
+          open(f"{base}/AndroidManifest.xml", "w", encoding="utf-8").write(m)
+          assert "sensorLandscape" in m, "nao achei a MainActivity no AndroidManifest"
+          # tela cheia (esconde a barra de cima do celular)
+          p = f"{base}/res/values/styles.xml"
+          st = open(p, encoding="utf-8").read()
+          st = re.sub(r'(<style name="AppTheme.NoActionBar"[^>]*>)', r'\1\n        <item name="android:windowFullscreen">true</item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>', st, count=1)
+          open(p, "w", encoding="utf-8").write(st)
+          # icone
+          res = f"{base}/res"
+          src = Image.open("icon-512.png" if os.path.exists("icon-512.png") else "icon.png").convert("RGBA")
+          for d, s in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder = f"{res}/mipmap-{d}"
+              os.makedirs(folder, exist_ok=True)
+              img = src.resize((s, s), Image.LANCZOS)
+              img.save(f"{folder}/ic_launcher.png")
+              mask = Image.new("L", (s, s), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, s - 1, s - 1), fill=255)
+              r = Image.new("RGBA", (s, s), (0, 0, 0, 0)); r.paste(img, (0, 0), mask)
+              r.save(f"{folder}/ic_launcher_round.png")
+              fg = f"{folder}/ic_launcher_foreground.png"
+              if os.path.exists(fg): os.remove(fg)
+          shutil.rmtree(f"{res}/mipmap-anydpi-v26", ignore_errors=True)
+          PY
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" build/android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" build/android/app/build.gradle
+          grep -E "versionCode|versionName" build/android/app/build.gradle
+          grep -n "screenOrientation" build/android/app/src/main/AndroidManifest.xml
+
+      - name: Compilar o APK
+        run: |
+          cd build/android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Assinar o APK
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          echo "$KS_B64" | base64 -d > chave.jks
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          IN=build/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -f -p 4 "$IN" alinhado.apk
+          "$BT/apksigner" sign --ks chave.jks --ks-key-alias arena \
+            --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+            --out colecao-brawlers.apk alinhado.apk
+          "$BT/apksigner" verify colecao-brawlers.apk
+          rm -f chave.jks
+
+      - name: Guardar o APK nos Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: colecao-brawlers-apk
+          path: colecao-brawlers.apk
+
+      - name: Publicar o APK em Releases (download facil pelo celular)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" colecao-brawlers.apk \
+            --title "Coleção Brawlers 1.${{ github.run_number }}" \
+            --notes "Toque em colecao-brawlers.apk para baixar e instalar." \
+            --latest
