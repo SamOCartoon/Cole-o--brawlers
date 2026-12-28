@@ -1694,7 +1694,7 @@ async function bkBuild(msg){const out={v:2,app:'colecaoBrawlers',conta:(typeof c
   for(const id of ids){const s=JSON.parse(JSON.stringify(st(id)));if(!s.imgD&&IMGM.has(id))s.imgD=IMGM.get(id);if(s.img&&!s.imgD){try{const bl=await blobFromAsset(s.img);s.imgD=await toDataURL(await shrink(new File([bl],'i.png',{type:bl.type||'image/png'}),128,'image/png'))}catch(e){}}delete s.img;out.S[id]=s;if(s.imgD){n++;if(n%10===0)msg(`Juntando imagens… ${n}`)}}
   for(const [k] of ICS){const v=ICO[k];if(!v)continue;if(v.startsWith('data:'))out.ICO[k]=v;else{try{const bl=await blobFromAsset(v);out.ICO[k]=await toDataURL(await shrink(new File([bl],'i.png',{type:bl.type||'image/png'}),96,'image/png'))}catch(e){}}}
   return out}
-$('bkFile').addEventListener('click',async()=>{const m=t=>$('bkMsg').textContent=t;m('Preparando o arquivo…');
+$('bkFile').addEventListener('click',async()=>{const m=t=>$('bkMsg').textContent=t;if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform()){m('No app instalado (APK) o Android não deixa salvar arquivo daqui. Use o botão Copiar meus dados (salva tudo menos as fotos), ou faça o backup com arquivo pelo navegador.');return}m('Preparando o arquivo…');
   try{const o=await bkBuild(m);const txt=JSON.stringify(o);const nm='colecao-brawlers-backup'+(o.conta?'-'+o.conta.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'')+'.json';
     const ni=Object.values(o.S).filter(x=>x.imgD).length,nc=Object.keys(o.ICO).length;
     let dl=null;try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(e){}
@@ -2584,6 +2584,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-back],[dat
   if(d.bu){const [id,i]=d.bu.split(':');if(!st(id).l){toast('Marque o nível desse brawler primeiro');return}const was=st(id).bu[+i];PAY=1;try{edit(id,s=>{s.bu[+i]^=1})}finally{PAY=0}snd(was?'down':'up');renderBuf();return}},true);
 document.addEventListener('input',e=>{if(e.target.id==='lq'){q=e.target.value;const m=$('q');if(m)m.value=q;renderList()}});
 lPrep();
+// app instalado: pede ao celular para ficar deitado (não mexe no navegador nem aqui no Claude)
+(function(){const inst=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||document.referrer.startsWith('android-app://')}catch(e){return false}};
+  if(!inst())return;const tryLock=()=>{try{const o=screen.orientation;if(o&&o.lock&&!o.type.startsWith('landscape'))o.lock('landscape').catch(()=>{})}catch(e){}};
+  tryLock();['pointerdown','touchend'].forEach(t=>document.addEventListener(t,tryLock,{passive:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)tryLock()})})();
 
 accLoad();LS=lsKey(ACC.active);(function(){const t=document.getElementById('ftog'),f=document.getElementById('filt');const upd=()=>{const n=(fR!=='all')+(fC!=='all')+(fS!=='all');t.textContent=(f.hidden?'🔍 Filtros':'✕ Fechar filtros')+(n?' ('+n+')':'');t.classList.toggle('on',n>0)};t.addEventListener('click',()=>{f.hidden=!f.hidden;upd()});document.addEventListener('click',e=>{if(e.target.closest('#filt'))setTimeout(upd,0)});upd()})();lsLoad();chips();renderAccs();cfgFields();if(!(CFG.log||[]).length)logMigrate();renderAll();initDb();imgBoot().then(()=>renderAll()).catch(()=>{});
 
